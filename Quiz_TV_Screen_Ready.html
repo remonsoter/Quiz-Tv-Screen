@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحدي المعرفة الكبرى | QR لاعبين فرديين</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(255, 255, 255, 0.065);
+      --glass-strong: rgba(15, 23, 42, 0.82);
+      --border: rgba(255, 255, 255, 0.14);
+      --primary: #38bdf8;
+      --accent: #818cf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --gold: #facc15;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 85% 10%, #1e1b4b 0%, #090e1a 48%, #050811 100%);
+      color: var(--text);
+      padding: 16px;
+      overflow-x: hidden;
+    }
+    .container { max-width: 1380px; margin: 0 auto; }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 22px 55px rgba(0,0,0,0.45);
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 52px; height: 52px; border-radius: 16px;
+      display: grid; place-items: center; font-size: 1.8rem;
+      background: linear-gradient(135deg, rgba(56,189,248,0.25), rgba(129,140,248,0.25));
+      border: 1px solid rgba(125,211,252,0.4);
+    }
+    .brand h1 {
+      margin: 0; font-size: 1.48rem; font-weight: 900;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #facc15);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .status-line { font-size: 0.85rem; color: var(--muted); }
+    .btn {
+      border: none; border-radius: 14px; padding: 10px 18px;
+      font-size: 0.96rem; font-weight: 700; color: #fff; cursor: pointer;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+    .btn:focus { outline: 3px solid var(--gold); }
+    .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid var(--border); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, #059669); }
+    .btn-amber { background: linear-gradient(135deg, #d97706, #b45309); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    .hidden { display: none !important; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: #bae6fd;
+    }
+
+    .lobby-grid { display: grid; grid-template-columns: 1.2fr 0.9fr 0.85fr; gap: 16px; }
+    @media (max-width: 1120px) { .lobby-grid { grid-template-columns: 1fr; } }
+
+    input, select {
+      width: 100%; padding: 10px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(15,23,42,0.88);
+      color: #fff; font-size: 0.95rem;
+    }
+
+    .cat-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 9px; max-height: 360px; overflow-y: auto; margin-top: 10px;
+    }
+    .cat-card {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 15px; padding: 10px 8px; text-align: center; cursor: pointer;
+    }
+    .cat-card.selected {
+      background: rgba(56,189,248,0.22); border-color: var(--primary);
+      box-shadow: 0 0 16px rgba(56,189,248,0.25);
+    }
+
+    .qr-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 14px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 10px auto;
+    }
+    .room-code-big {
+      font-size: 1.4rem; font-weight: 900; letter-spacing: 2px;
+      color: var(--gold); background: rgba(250,204,21,0.12);
+      border: 1px dashed rgba(250,204,21,0.5);
+      padding: 6px 14px; border-radius: 12px; text-align: center;
+    }
+
+    .players-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+    .player-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; border-radius: 12px;
+      background: rgba(129,140,248,0.14); border: 1px solid rgba(129,140,248,0.35);
+      font-weight: 700;
+    }
+
+    .scores-strip { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .score-chip {
+      padding: 8px 14px; border-radius: 14px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      font-weight: 700; font-size: 0.92rem;
+    }
+    .score-chip.answered-now { border-color: var(--success); background: rgba(34,197,94,0.16); color: #bbf7d0; }
+
+    .hud { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .timer-box {
+      font-size: 1.55rem; font-weight: 900; padding: 8px 22px; border-radius: 16px;
+      background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.5); color: #fcd34d;
+    }
+    .timer-box.danger { background: rgba(239,68,68,0.22); border-color: var(--danger); color: #fca5a5; }
+
+    .question-box {
+      margin: 16px 0; padding: 22px; border-radius: 20px;
+      background: var(--glass-strong); border: 1px solid rgba(255,255,255,0.12);
+      font-size: 1.65rem; font-weight: 800; line-height: 1.55;
+    }
+    .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 760px) { .options-grid { grid-template-columns: 1fr; } }
+    .opt-btn {
+      text-align: right; padding: 16px 20px; border-radius: 16px;
+      border: 2px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.065);
+      color: #fff; font-size: 1.16rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .opt-btn.correct { background: rgba(34,197,94,0.28) !important; border-color: var(--success) !important; }
+    .opt-btn.wrong { background: rgba(239,68,68,0.28) !important; border-color: var(--danger) !important; }
+
+    .explain-box {
+      margin-top: 18px; padding: 18px; border-radius: 18px;
+      background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.42);
+    }
+    .source-chip {
+      display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 10px;
+      font-size: 0.88rem; color: #bae6fd; background: rgba(2,132,199,0.25);
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 11px 10px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    th { background: rgba(79,70,229,0.28); color: #c7d2fe; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(8px);
+      display: grid; place-items: center; padding: 16px; z-index: 999;
+    }
+    .modal-card { width: 100%; max-width: 620px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="glass">
+    <div class="brand">
+      <div class="brand-icon">📱</div>
+      <div>
+        <h1>تحدي المعرفة الكبرى — لاعبين فرديين بالـ QR</h1>
+        <div class="status-line" id="syncStatus">جاهز • كل لاعب يلعب لوحده من موبايله بعد مسح الـ QR</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-ghost" onclick="syncFromSheet()">🔄 مزامنة الشيت</button>
+      <button class="btn btn-ghost" onclick="openModal('linkModal')">🔗 رابط الشيت</button>
+      <button class="btn btn-ghost" onclick="showScreen('leaderboardScreen')">📊 الترتيب والتقارير</button>
+    </div>
+  </header>
+
+  <section id="lobbyScreen" class="lobby-grid">
+    <div class="glass">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0;">📚 المجال (25 مجالاً)</h2>
+        <span class="badge" id="selectedCatBadge">الكل</span>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="selectCategory('ALL')">🌐 كل الـ 25 مجالاً</button>
+        <select id="qCountSelect" style="max-width:140px;">
+          <option value="5">5 أسئلة</option>
+          <option value="10" selected>10 أسئلة</option>
+          <option value="15">15 سؤالاً</option>
+          <option value="25">25 سؤالاً</option>
+        </select>
+      </div>
+      <div class="cat-grid" id="categoriesGrid"></div>
+    </div>
+
+    <div class="glass" style="text-align:center;">
+      <h2 style="margin:0 0 6px;">📲 امسح الـ QR للانضمام</h2>
+      <div style="color:var(--muted); font-size:0.86rem;">كل لاعب يمسح الكود ويكتب اسمه ويلعب لوحده</div>
+      <div class="qr-box" id="qrContainer"></div>
+      <div class="room-code-big" id="roomCodeText">ROOM-0000</div>
+      <div style="margin-top:8px; font-size:0.82rem; color:var(--muted);" id="peerStatusText">جاري تهيئة غرفة الاتصال...</div>
+      <div style="margin-top:8px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-ghost" style="padding:7px 12px; font-size:0.84rem;" onclick="copyJoinUrl()">📋 نسخ رابط الموبايل</button>
+        <button class="btn btn-ghost" style="padding:7px 12px; font-size:0.84rem;" onclick="openModal('mobileBaseModal')">⚙️ رابط الموبايل</button>
+      </div>
+    </div>
+
+    <div class="glass">
+      <h2 style="margin:0 0 8px;">🧑 اللاعبون الفرديون (<span id="playersCount">0</span>)</h2>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="playerNameInput" placeholder="إضافة لاعب يدوياً..." onkeydown="if(event.key==='Enter') addSoloPlayer()" />
+        <button class="btn" onclick="addSoloPlayer()">إضافة</button>
+      </div>
+      <div class="players-list" id="playersList"></div>
+
+      <div style="margin-top:12px; font-size:0.9rem; color:#cbd5e1;">
+        📦 الأسئلة المتاحة: <strong style="color:#38bdf8;" id="statQCount">0</strong> سؤال
+      </div>
+
+      <button class="btn btn-green" style="width:100%; margin-top:14px; padding:14px; font-size:1.15rem;" onclick="startSoloGame()">
+        🚀 ابدأ المسابقة للاعبين
+      </button>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="glass hidden">
+    <div class="scores-strip" id="liveScoresStrip"></div>
+    <div class="hud">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="badge" id="qIndexBadge">سؤال 1 / 10</span>
+        <span class="badge" id="qCatBadge">المجال</span>
+        <span class="badge" id="qDiffBadge">المستوى</span>
+        <span class="badge" id="answeredCountBadge">إجابات اللاعبين: 0</span>
+      </div>
+      <div class="timer-box" id="timerBox">⏱️ <span id="timerSec">30</span> ث</div>
+    </div>
+
+    <div class="question-box" id="questionText">...</div>
+    <div class="options-grid" id="optionsGrid"></div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-amber" onclick="revealAnswerNow()">👁️ كشف الإجابة والسبب</button>
+        <button class="btn btn-red" onclick="endRound()">🏁 إنهاء وحفظ التقرير</button>
+      </div>
+      <button class="btn btn-green hidden" id="nextBtn" onclick="nextQuestion()">السؤال التالي ⬅️</button>
+    </div>
+
+    <div id="explainBox" class="explain-box hidden">
+      <h4 style="margin:0 0 6px; color:#86efac;">✅ الإجابة الصحيحة والسبب:</h4>
+      <div id="explainText" style="font-size:1.05rem; line-height:1.6;"></div>
+      <div class="source-chip" id="sourceText">المصدر: -</div>
+    </div>
+  </section>
+
+  <section id="resultsScreen" class="glass hidden">
+    <h2 style="margin:0 0 6px;">🏆 ترتيب اللاعبين الفرديين والتقرير النهائي</h2>
+    <div id="saveMsg" style="color:#86efac; font-weight:700; margin-bottom:10px;"></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>الترتيب</th>
+            <th>اللاعب</th>
+            <th>الصحيحة</th>
+            <th>الخاطئة</th>
+            <th>نسبة الدقة</th>
+            <th>نقاط الإجابات</th>
+            <th>بونص السرعة</th>
+            <th>المجموع الكلي</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn btn-green" onclick="showScreen('lobbyScreen')">🔄 جولة جديدة</button>
+      <button class="btn" onclick="showScreen('leaderboardScreen')">📊 السجل المحفوظ</button>
+    </div>
+  </section>
+
+  <section id="leaderboardScreen" class="glass hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <h2 style="margin:0;">📊 سجل ترتيب اللاعبين والتقارير</h2>
+      <button class="btn" onclick="showScreen('lobbyScreen')">🏠 الرئيسية</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>الترتيب</th>
+            <th>اللاعب</th>
+            <th>الجولة</th>
+            <th>الصحيحة / الكلي</th>
+            <th>الدقة</th>
+            <th>المجموع الكلي</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody id="savedLeaderboardBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="linkModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('linkModal')">
+  <div class="glass modal-card">
+    <h3 style="margin:0 0 8px;">🔗 رابط Google Sheet (Web App /exec)</h3>
+    <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/....../exec" />
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button class="btn btn-ghost" onclick="closeModal('linkModal')">إغلاق</button>
+      <button class="btn btn-green" onclick="saveScriptUrl()">حفظ ومزامنة</button>
+    </div>
+  </div>
+</div>
+
+<div id="mobileBaseModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('mobileBaseModal')">
+  <div class="glass modal-card">
+    <h3 style="margin:0 0 8px;">⚙️ رابط صفحة تحكم اللاعب على الموبايل</h3>
+    <input type="text" id="mobileBaseInput" placeholder="https://remonsoter.github.io/quiz-mobile-qr/Player_Mobile_QR.html" />
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button class="btn btn-ghost" onclick="closeModal('mobileBaseModal')">إغلاق</button>
+      <button class="btn btn-green" onclick="saveMobileBase()">حفظ وتحديث الـ QR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES_25 = [
+    { code: 'CAT-01', icon: '🔬', name: 'العلوم والطبيعة' },
+    { code: 'CAT-02', icon: '⚗️', name: 'الفيزياء والكيمياء' },
+    { code: 'CAT-03', icon: '🚀', name: 'الفلك والفضاء' },
+    { code: 'CAT-04', icon: '🩺', name: 'الطب والصحة والتغذية' },
+    { code: 'CAT-05', icon: '📜', name: 'التاريخ العام والإسلامي' },
+    { code: 'CAT-06', icon: '🌍', name: 'الجغرافيا والعواصم والمعالم' },
+    { code: 'CAT-07', icon: '🏎️', name: 'السيارات والميكانيكا' },
+    { code: 'CAT-08', icon: '🤖', name: 'التكنولوجيا والذكاء الاصطناعي' },
+    { code: 'CAT-09', icon: '🛡️', name: 'الحوسبة والشبكات والأمن السيبراني' },
+    { code: 'CAT-10', icon: '⚽', name: 'الرياضة وكرة القدم' },
+    { code: 'CAT-11', icon: '💰', name: 'الاقتصاد والمال والأعمال' },
+    { code: 'CAT-12', icon: '📈', name: 'الإدارة والتسويق والتفاوض' },
+    { code: 'CAT-13', icon: '📖', name: 'الأدب واللغة العربية' },
+    { code: 'CAT-14', icon: '💡', name: 'الاختراعات والاكتشافات' },
+    { code: 'CAT-15', icon: '🧩', name: 'الألغاز والمنطق والرياضيات' },
+    { code: 'CAT-16', icon: '🌱', name: 'البيئة والمناخ والطاقة' },
+    { code: 'CAT-17', icon: '🦁', name: 'عالم الحيوان والبحار' },
+    { code: 'CAT-18', icon: '🎬', name: 'السينما والدراما والفنون' },
+    { code: 'CAT-19', icon: '⚖️', name: 'القانون والأنظمة' },
+    { code: 'CAT-20', icon: '🧠', name: 'علم النفس وتطوير الذات' },
+    { code: 'CAT-21', icon: '🌟', name: 'الثقافة العامة والمعلومات الطريفة' },
+    { code: 'CAT-22', icon: '🚑', name: 'المهارات الحياتية والإسعافات الأولية' },
+    { code: 'CAT-23', icon: '🏛️', name: 'الحضارات القديمة والآثار' },
+    { code: 'CAT-24', icon: '🍲', name: 'الأغذية وفنون الطهي' },
+    { code: 'CAT-25', icon: '⚡', name: 'مواقف ذكية وسرعة بديهة' }
+  ];
+
+  const SEED_QUESTIONS = [
+    { id: 'Q-0001', categoryCode: 'CAT-01', category: 'العلوم والطبيعة', difficulty: 'متوسط', question: 'ما العملية الحيوية التي تنتج فيها النباتات الجلوكوز والأكسجين باستخدام ضوء الشمس والماء وثاني أكسيد الكربون؟', options: ['التنفس الخلوي', 'البناء الضوئي', 'التخمر', 'النتح'], answer: 'البناء الضوئي', explanation: 'يمتص الكلوروفيل الطاقة الضوئية لتحويل الماء وثاني أكسيد الكربون إلى جلوكوز وإطلاق الأكسجين.', source: 'مراجع علم الأحياء الأساسية' },
+    { id: 'Q-0007', categoryCode: 'CAT-07', category: 'السيارات والميكانيكا', difficulty: 'متوسط', question: 'ما الوظيفة الأساسية لترس التفاضل (الدفرنس) في السيارة؟', options: ['تبريد زيت المحرك', 'السماح للعجلتين بالدوران بسرعات مختلفة في المنعطفات', 'زيادة شحن البطارية', 'تغيير نسبة ضغط الوقود'], answer: 'السماح للعجلتين بالدوران بسرعات مختلفة في المنعطفات', explanation: 'العجلة الخارجية تقطع مساراً أطول من الداخلية أثناء الانعطاف، ويوازن الدفرنس السرعة والعزم بينهما.', source: 'هندسة منظومات نقل الحركة' },
+    { id: 'Q-0010', categoryCode: 'CAT-10', category: 'الرياضة وكرة القدم', difficulty: 'سهل', question: 'أي منتخب هو الأكثر تتويجاً بكأس العالم لكرة القدم؟', options: ['ألمانيا', 'الأرجنتين', 'البرازيل', 'فرنسا'], answer: 'البرازيل', explanation: 'توج منتخب البرازيل بكأس العالم 5 مرات في تاريخ البطولة.', source: 'الاتحاد الدولي لكرة القدم FIFA' }
+  ];
+
+  const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbwVWEVkvmCsdsuFir4t_Dp0n3HFd11kbAB5a6S2gNwF2qVwFL0_DV0atgmW_33XVsuO/exec';
+  const DEFAULT_MOBILE_URL = 'https://remonsoter.github.io/quiz-mobile-qr/Player_Mobile_QR.html';
+  const roomCode = 'QR-' + Math.floor(1000 + Math.random() * 9000);
+
+  const state = {
+    scriptUrl: localStorage.getItem('solo_qr_script_url') || DEFAULT_EXEC_URL,
+    mobileBaseUrl: localStorage.getItem('solo_qr_mobile_base') || DEFAULT_MOBILE_URL,
+    selectedCategory: 'ALL',
+    players: [],
+    categories: CATEGORIES_25,
+    questions: [...SEED_QUESTIONS],
+    leaderboard: [],
+    deck: [],
+    qIdx: 0,
+    timer: 30,
+    interval: null,
+    questionClosed: false,
+    peer: null,
+    connections: {}
+  };
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    document.getElementById('roomCodeText').textContent = roomCode;
+    if (!state.scriptUrl) {
+      state.scriptUrl = DEFAULT_EXEC_URL;
+      localStorage.setItem('solo_qr_script_url', state.scriptUrl);
+    }
+    document.getElementById('scriptUrlInput').value = state.scriptUrl;
+
+    if (!state.mobileBaseUrl) {
+      state.mobileBaseUrl = DEFAULT_MOBILE_URL;
+      localStorage.setItem('solo_qr_mobile_base', state.mobileBaseUrl);
+    }
+    document.getElementById('mobileBaseInput').value = state.mobileBaseUrl;
+
+    const cached = localStorage.getItem('solo_qr_cache');
+    if (cached) {
+      try {
+        const d = JSON.parse(cached);
+        if (Array.isArray(d.questions) && d.questions.length) state.questions = d.questions;
+        if (Array.isArray(d.categories) && d.categories.length) state.categories = d.categories;
+        if (Array.isArray(d.leaderboard)) state.leaderboard = d.leaderboard;
+      } catch (_) {}
+    }
+
+    renderCategories();
+    renderPlayers();
+    refreshStats();
+    renderQrCode();
+    initPeerHost();
+
+    if (state.scriptUrl) await syncFromSheet();
+  });
+
+  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+  function showScreen(id) {
+    ['lobbyScreen', 'gameScreen', 'resultsScreen', 'leaderboardScreen'].forEach(s => document.getElementById(s).classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    if (id === 'leaderboardScreen') renderSavedLeaderboard();
+  }
+
+  function refreshStats() {
+    document.getElementById('statQCount').textContent = state.questions.length;
+    document.getElementById('playersCount').textContent = state.players.length;
+  }
+
+  function getJoinUrl() {
+    let base = (state.mobileBaseUrl || DEFAULT_MOBILE_URL).trim();
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}room=${encodeURIComponent(roomCode)}`;
+  }
+
+  function copyJoinUrl() {
+    const u = getJoinUrl();
+    navigator.clipboard?.writeText(u);
+    alert('تم نسخ رابط دخول اللاعبين:\n' + u);
+  }
+
+  function saveMobileBase() {
+    state.mobileBaseUrl = document.getElementById('mobileBaseInput').value.trim() || DEFAULT_MOBILE_URL;
+    localStorage.setItem('solo_qr_mobile_base', state.mobileBaseUrl);
+    closeModal('mobileBaseModal');
+    renderQrCode();
+  }
+
+  function renderQrCode() {
+    const url = getJoinUrl();
+    const container = document.getElementById('qrContainer');
+    container.innerHTML = '';
+
+    const qrBoxEl = document.createElement('div');
+    qrBoxEl.style.padding = '4px';
+    container.appendChild(qrBoxEl);
+
+    try {
+      new QRCode(qrBoxEl, {
+        text: url,
+        width: 176,
+        height: 176,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch (_) {
+      const img = document.createElement('img');
+      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url);
+      img.alt = 'QR Code';
+      img.width = 176;
+      img.height = 176;
+      container.appendChild(img);
+    }
+
+    const label = document.createElement('div');
+    label.style.cssText = 'font-size:0.74rem; color:#334155; max-width:190px; word-break:break-all; margin-top:6px;';
+    label.textContent = url;
+    container.appendChild(label);
+  }
+
+  function initPeerHost() {
+    if (typeof Peer === 'undefined') {
+      document.getElementById('peerStatusText').textContent = 'وضع الإدخال اليدوي / المحلي جاهز';
+      return;
+    }
+    try {
+      const hostId = 'TVQUIZ-' + roomCode.replace(/[^A-Z0-9]/gi, '');
+      state.peer = new Peer(hostId);
+      state.peer.on('open', () => {
+        document.getElementById('peerStatusText').textContent = '🟢 الغرفة مفتوحة لاستقبال اللاعبين بالـ QR';
+      });
+      state.peer.on('connection', (conn) => {
+        conn.on('data', (msg) => handleMobileMessage(conn, msg));
+      });
+      state.peer.on('error', () => {
+        document.getElementById('peerStatusText').textContent = 'وضع العمل المباشر جاهز (يمكن إضافة اللاعبين يدوياً أيضاً)';
+      });
+    } catch (_) {}
+  }
+
+  function handleMobileMessage(conn, msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'join') {
+      const name = String(msg.playerName || '').trim();
+      if (!name) return;
+      let existing = state.players.find(p => p.name === name);
+      if (!existing) {
+        existing = { name, peerId: conn.peer, asked: 0, correct: 0, points: 0, bonus: 0, answeredCurrent: false };
+        state.players.push(existing);
+      } else {
+        existing.peerId = conn.peer;
+      }
+      state.connections[name] = conn;
+      renderPlayers();
+      refreshStats();
+      conn.send({ type: 'joined', ok: true, playerName: name, roomCode });
+    } else if (msg.type === 'answer') {
+      const name = String(msg.playerName || '').trim();
+      const chosen = String(msg.option || '').trim();
+      recordSoloAnswer(name, chosen);
+    }
+  }
+
+  function addSoloPlayer() {
+    const inp = document.getElementById('playerNameInput');
+    const name = inp.value.trim();
+    if (!name) return;
+    if (!state.players.some(p => p.name === name)) {
+      state.players.push({ name, peerId: null, asked: 0, correct: 0, points: 0, bonus: 0, answeredCurrent: false });
+      renderPlayers();
+      refreshStats();
+    }
+    inp.value = '';
+  }
+
+  function removeSoloPlayer(idx) {
+    state.players.splice(idx, 1);
+    renderPlayers();
+    refreshStats();
+  }
+
+  function renderPlayers() {
+    const list = document.getElementById('playersList');
+    list.innerHTML = '';
+    if (state.players.length === 0) {
+      list.innerHTML = '<div style="color:var(--muted); font-size:0.88rem;">لا يوجد لاعبون بعد — امسح الـ QR من الموبايل أو أضف لاعباً.</div>';
+      return;
+    }
+    state.players.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'player-row';
+      row.innerHTML = `<span>🧑 ${p.name}</span><button class="btn btn-red" style="padding:4px 10px; font-size:0.8rem;" onclick="removeSoloPlayer(${i})">حذف</button>`;
+      list.appendChild(row);
+    });
+  }
+
+  function selectCategory(code) {
+    state.selectedCategory = code;
+    const cat = CATEGORIES_25.find(c => c.code === code);
+    document.getElementById('selectedCatBadge').textContent = cat ? `${cat.icon} ${cat.name}` : 'الكل';
+    renderCategories();
+  }
+
+  function renderCategories() {
+    const grid = document.getElementById('categoriesGrid');
+    grid.innerHTML = '';
+    state.categories.forEach(cat => {
+      const cnt = state.questions.filter(q => q.categoryCode === cat.code || q.category === cat.name).length;
+      const card = document.createElement('div');
+      card.className = 'cat-card' + (state.selectedCategory === cat.code ? ' selected' : '');
+      card.innerHTML = `<div style="font-size:1.35rem;">${cat.icon || '🎯'}</div><div style="font-weight:800; font-size:0.86rem; margin-top:3px;">${cat.name}</div><div style="font-size:0.75rem; color:var(--muted);">${cnt} سؤال</div>`;
+      card.onclick = () => selectCategory(cat.code);
+      grid.appendChild(card);
+    });
+  }
+
+  function saveScriptUrl() {
+    state.scriptUrl = document.getElementById('scriptUrlInput').value.trim() || DEFAULT_EXEC_URL;
+    localStorage.setItem('solo_qr_script_url', state.scriptUrl);
+    closeModal('linkModal');
+    syncFromSheet();
+  }
+
+  function fetchViaJsonp(url, timeoutMs = 10000) {
+    return new Promise((resolve, reject) => {
+      const cb = 'soloCb_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
+      const sc = document.createElement('script');
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; clean(); reject(new Error('انتهت مهلة الاتصال')); } }, timeoutMs);
+      function clean() { clearTimeout(t); sc.remove(); try { delete window[cb]; } catch (_) {} }
+      window[cb] = (d) => { if (!done) { done = true; clean(); resolve(d); } };
+      const sep = url.includes('?') ? '&' : '?';
+      sc.src = `${url}${sep}action=getAll&callback=${cb}&_t=${Date.now()}`;
+      sc.onerror = () => { if (!done) { done = true; clean(); reject(new Error('فشل الاتصال بالـ Web App')); } };
+      document.body.appendChild(sc);
+    });
+  }
+
+  async function syncFromSheet() {
+    const st = document.getElementById('syncStatus');
+    if (!state.scriptUrl) return;
+    st.textContent = '⏳ جاري المزامنة من Google Sheet...';
+    try {
+      let data = null;
+      try {
+        const sep = state.scriptUrl.includes('?') ? '&' : '?';
+        const r = await fetch(`${state.scriptUrl}${sep}action=getAll&_t=${Date.now()}`);
+        data = await r.json();
+      } catch (_) {
+        data = await fetchViaJsonp(state.scriptUrl);
+      }
+      if (data && data.status === 'success') {
+        if (Array.isArray(data.questions) && data.questions.length) state.questions = data.questions;
+        if (Array.isArray(data.categories) && data.categories.length) state.categories = data.categories;
+        if (Array.isArray(data.leaderboard)) state.leaderboard = data.leaderboard;
+        localStorage.setItem('solo_qr_cache', JSON.stringify(data));
+        renderCategories();
+        refreshStats();
+        st.textContent = `✅ متصل بالشيت • تم تحميل ${state.questions.length} سؤالاً`;
+      }
+    } catch (e) {
+      st.textContent = '⚠️ وضع العمل المحلي نشط حالياً';
+    }
+  }
+
+  function startSoloGame() {
+    if (state.players.length === 0) {
+      state.players.push({ name: 'لاعب 1', peerId: null, asked: 0, correct: 0, points: 0, bonus: 0, answeredCurrent: false });
+    }
+    let pool = [...state.questions];
+    if (state.selectedCategory !== 'ALL') {
+      const cat = CATEGORIES_25.find(c => c.code === state.selectedCategory);
+      const filtered = pool.filter(q => q.categoryCode === state.selectedCategory || (cat && q.category === cat.name));
+      if (filtered.length > 0) pool = filtered;
+    }
+    pool.sort(() => Math.random() - 0.5);
+    const count = Number(document.getElementById('qCountSelect').value) || 10;
+    state.deck = pool.slice(0, Math.min(count, pool.length));
+    state.qIdx = 0;
+
+    state.players.forEach(p => { p.asked = 0; p.correct = 0; p.points = 0; p.bonus = 0; p.answeredCurrent = false; });
+    showScreen('gameScreen');
+    renderSoloQuestion();
+  }
+
+  function renderSoloQuestion() {
+    clearInterval(state.interval);
+    state.questionClosed = false;
+    state.timer = 30;
+    state.players.forEach(p => p.answeredCurrent = false);
+
+    const q = state.deck[state.qIdx];
+    document.getElementById('qIndexBadge').textContent = `سؤال ${state.qIdx + 1} / ${state.deck.length}`;
+    document.getElementById('qCatBadge').textContent = q.category || 'عام';
+    document.getElementById('qDiffBadge').textContent = q.difficulty || 'متوسط';
+    document.getElementById('questionText').textContent = q.question;
+    document.getElementById('explainBox').classList.add('hidden');
+    document.getElementById('nextBtn').classList.add('hidden');
+
+    const grid = document.getElementById('optionsGrid');
+    grid.innerHTML = '';
+    const labels = ['أ', 'ب', 'ج', 'د'];
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.dataset.val = opt;
+      btn.innerHTML = `<span class="badge">${labels[i] || (i + 1)}</span><span>${opt}</span>`;
+      btn.onclick = () => {
+        const target = state.players.find(p => !p.answeredCurrent) || state.players[0];
+        if (target) recordSoloAnswer(target.name, opt);
+      };
+      grid.appendChild(btn);
+    });
+
+    Object.values(state.connections).forEach(conn => {
+      try {
+        conn.send({ type: 'question', qIndex: state.qIdx + 1, total: state.deck.length, question: q.question, options: q.options });
+      } catch (_) {}
+    });
+
+    renderLiveScores();
+    updateTimer();
+    state.interval = setInterval(() => {
+      state.timer--;
+      updateTimer();
+      if (state.timer <= 0) {
+        clearInterval(state.interval);
+        revealAnswerNow();
+      }
+    }, 1000);
+  }
+
+  function updateTimer() {
+    const box = document.getElementById('timerBox');
+    document.getElementById('timerSec').textContent = state.timer;
+    if (state.timer <= 7) box.classList.add('danger');
+    else box.classList.remove('danger');
+  }
+
+  function recordSoloAnswer(playerName, chosenOption) {
+    if (state.questionClosed) return;
+    const player = state.players.find(p => p.name === playerName);
+    if (!player || player.answeredCurrent) return;
+
+    const q = state.deck[state.qIdx];
+    player.answeredCurrent = true;
+    player.asked++;
+
+    const isRight = chosenOption.trim() === q.answer.trim();
+    if (isRight) {
+      player.correct++;
+      player.points += 10;
+      player.bonus += Math.max(0, state.timer);
+    }
+
+    const conn = state.connections[player.name];
+    if (conn) {
+      try { conn.send({ type: 'result', isRight, totalScore: player.points + player.bonus }); } catch (_) {}
+    }
+
+    renderLiveScores();
+
+    if (state.players.every(p => p.answeredCurrent)) {
+      clearInterval(state.interval);
+      revealAnswerNow();
+    }
+  }
+
+  function renderLiveScores() {
+    const strip = document.getElementById('liveScoresStrip');
+    strip.innerHTML = '';
+    let answeredCnt = 0;
+    state.players.forEach(p => {
+      if (p.answeredCurrent) answeredCnt++;
+      const chip = document.createElement('div');
+      chip.className = 'score-chip' + (p.answeredCurrent ? ' answered-now' : '');
+      chip.textContent = `${p.name}: ${p.points + p.bonus} ن ${p.answeredCurrent ? '✓' : ''}`;
+      strip.appendChild(chip);
+    });
+    document.getElementById('answeredCountBadge').textContent = `إجابات اللاعبين: ${answeredCnt} / ${state.players.length}`;
+  }
+
+  function revealAnswerNow() {
+    clearInterval(state.interval);
+    state.questionClosed = true;
+    const q = state.deck[state.qIdx];
+    document.querySelectorAll('.opt-btn').forEach(b => {
+      if (b.dataset.val.trim() === q.answer.trim()) b.classList.add('correct');
+    });
+    document.getElementById('explainText').textContent = q.explanation || 'إجابة صحيحة وموثقة.';
+    document.getElementById('sourceText').textContent = '📚 المصدر: ' + (q.source || 'قاعدة المعرفة');
+    document.getElementById('explainBox').classList.remove('hidden');
+    document.getElementById('nextBtn').classList.remove('hidden');
+  }
+
+  function nextQuestion() {
+    state.qIdx++;
+    if (state.qIdx >= state.deck.length) endRound();
+    else renderSoloQuestion();
+  }
+
+  async function endRound() {
+    clearInterval(state.interval);
+    showScreen('resultsScreen');
+    const roundId = 'R-' + new Date().toISOString().slice(11, 16).replace(':', '');
+
+    const rows = state.players.map(p => {
+      const asked = Math.max(1, p.asked);
+      const wrong = Math.max(0, p.asked - p.correct);
+      const acc = Math.round((p.correct / asked) * 100);
+      const totalScore = p.points + p.bonus;
+      return {
+        playerName: p.name,
+        roundId,
+        totalQuestions: p.asked,
+        correctAnswers: p.correct,
+        wrongAnswers: wrong,
+        accuracy: acc,
+        answerPoints: p.points,
+        speedBonus: p.bonus,
+        totalScore
+      };
+    }).sort((a, b) => b.totalScore - a.totalScore);
+
+    const tbody = document.getElementById('resultsBody');
+    tbody.innerHTML = '';
+    rows.forEach((r, idx) => {
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>#${idx + 1}</strong></td>
+          <td><strong>${r.playerName}</strong></td>
+          <td style="color:#86efac;">${r.correctAnswers}</td>
+          <td style="color:#fca5a5;">${r.wrongAnswers}</td>
+          <td>${r.accuracy}%</td>
+          <td>${r.answerPoints}</td>
+          <td>+${r.speedBonus}</td>
+          <td><strong style="color:var(--gold); font-size:1.15rem;">${r.totalScore}</strong></td>
+        </tr>
+      `;
+    });
+
+    rows.forEach((r, idx) => {
+      state.leaderboard.unshift({
+        rank: '#' + (idx + 1),
+        playerName: r.playerName,
+        roundId: r.roundId,
+        totalQuestions: r.totalQuestions,
+        correctAnswers: r.correctAnswers,
+        accuracy: r.accuracy + '%',
+        totalScore: r.totalScore,
+        status: r.accuracy >= 60 ? 'مؤهل للتصفيات 🏆' : 'غير متأهل ❌'
+      });
+    });
+
+    const msg = document.getElementById('saveMsg');
+    if (state.scriptUrl) {
+      msg.textContent = '⏳ جاري حفظ ترتيب اللاعبين في Google Sheet...';
+      try {
+        await fetch(state.scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'saveBatchScores', records: rows })
+        });
+        msg.textContent = '✅ تم حفظ ترتيب اللاعبين الفرديين في Google Sheet بنجاح!';
+      } catch (_) {
+        msg.textContent = '⚠️ تم حفظ النتائج محلياً.';
+      }
+    } else {
+      msg.textContent = 'ℹ️ تم حفظ النتائج محلياً.';
+    }
+  }
+
+  function renderSavedLeaderboard() {
+    const tbody = document.getElementById('savedLeaderboardBody');
+    tbody.innerHTML = '';
+    if (!state.leaderboard.length) {
+      tbody.innerHTML = '<tr><td colspan="7">لا توجد تقارير مسجلة بعد.</td></tr>';
+      return;
+    }
+    state.leaderboard.forEach((item, i) => {
+      const acc = typeof item.accuracy === 'number' ? (item.accuracy * 100).toFixed(1) + '%' : item.accuracy;
+      tbody.innerHTML += `
+        <tr>
+          <td>#${i + 1}</td>
+          <td><strong>${item.playerName}</strong></td>
+          <td>${item.roundId || '-'}</td>
+          <td>${item.correctAnswers} / ${item.totalQuestions}</td>
+          <td>${acc}</td>
+          <td><strong style="color:var(--gold);">${item.totalScore}</strong></td>
+          <td>${item.status || '-'}</td>
+        </tr>
+      `;
+    });
+  }
+</script>
+</body>
+</html>

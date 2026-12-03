@@ -6,6 +6,7 @@
   <title>تحدي المعرفة الكبرى | QR لاعبين فرديين</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #050811;
@@ -154,7 +155,6 @@
     }
     .opt-btn.correct { background: rgba(34,197,94,0.28) !important; border-color: var(--success) !important; }
     .opt-btn.wrong { background: rgba(239,68,68,0.28) !important; border-color: var(--danger) !important; }
-    .opt-btn.faded { opacity: 0.22; pointer-events: none; }
 
     .explain-box {
       margin-top: 18px; padding: 18px; border-radius: 18px;
@@ -193,9 +193,7 @@
     </div>
   </header>
 
-  <!-- Lobby Screen -->
   <section id="lobbyScreen" class="lobby-grid">
-    <!-- Column 1: Categories -->
     <div class="glass">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <h2 style="margin:0;">📚 المجال (25 مجالاً)</h2>
@@ -213,7 +211,6 @@
       <div class="cat-grid" id="categoriesGrid"></div>
     </div>
 
-    <!-- Column 2: QR Join -->
     <div class="glass" style="text-align:center;">
       <h2 style="margin:0 0 6px;">📲 امسح الـ QR للانضمام</h2>
       <div style="color:var(--muted); font-size:0.86rem;">كل لاعب يمسح الكود ويكتب اسمه ويلعب لوحده</div>
@@ -226,7 +223,6 @@
       </div>
     </div>
 
-    <!-- Column 3: Individual Players -->
     <div class="glass">
       <h2 style="margin:0 0 8px;">🧑 اللاعبون الفرديون (<span id="playersCount">0</span>)</h2>
       <div style="display:flex; gap:8px;">
@@ -245,7 +241,6 @@
     </div>
   </section>
 
-  <!-- Game Screen -->
   <section id="gameScreen" class="glass hidden">
     <div class="scores-strip" id="liveScoresStrip"></div>
     <div class="hud">
@@ -276,7 +271,6 @@
     </div>
   </section>
 
-  <!-- Results Screen -->
   <section id="resultsScreen" class="glass hidden">
     <h2 style="margin:0 0 6px;">🏆 ترتيب اللاعبين الفرديين والتقرير النهائي</h2>
     <div id="saveMsg" style="color:#86efac; font-weight:700; margin-bottom:10px;"></div>
@@ -303,7 +297,6 @@
     </div>
   </section>
 
-  <!-- Saved Leaderboard Screen -->
   <section id="leaderboardScreen" class="glass hidden">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <h2 style="margin:0;">📊 سجل ترتيب اللاعبين والتقارير</h2>
@@ -328,7 +321,6 @@
   </section>
 </div>
 
-<!-- Sheet URL Modal -->
 <div id="linkModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('linkModal')">
   <div class="glass modal-card">
     <h3 style="margin:0 0 8px;">🔗 رابط Google Sheet (Web App /exec)</h3>
@@ -340,14 +332,10 @@
   </div>
 </div>
 
-<!-- Mobile Base URL Modal -->
 <div id="mobileBaseModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('mobileBaseModal')">
   <div class="glass modal-card">
     <h3 style="margin:0 0 8px;">⚙️ رابط صفحة تحكم اللاعب على الموبايل</h3>
-    <p style="color:var(--muted); font-size:0.88rem; margin:0 0 10px;">
-      لو فاتح الصفحة من ملف محلي (<code>file://</code>)، ضع هنا رابط استضافة <code>Player_Mobile_QR.html</code> ليفتح مباشرة عند مسح الـ QR.
-    </p>
-    <input type="text" id="mobileBaseInput" placeholder="https://your-host/Player_Mobile_QR.html" />
+    <input type="text" id="mobileBaseInput" placeholder="https://remonsoter.github.io/quiz-mobile-qr/Player_Mobile_QR.html" />
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
       <button class="btn btn-ghost" onclick="closeModal('mobileBaseModal')">إغلاق</button>
       <button class="btn btn-green" onclick="saveMobileBase()">حفظ وتحديث الـ QR</button>
@@ -390,13 +378,15 @@
     { id: 'Q-0010', categoryCode: 'CAT-10', category: 'الرياضة وكرة القدم', difficulty: 'سهل', question: 'أي منتخب هو الأكثر تتويجاً بكأس العالم لكرة القدم؟', options: ['ألمانيا', 'الأرجنتين', 'البرازيل', 'فرنسا'], answer: 'البرازيل', explanation: 'توج منتخب البرازيل بكأس العالم 5 مرات في تاريخ البطولة.', source: 'الاتحاد الدولي لكرة القدم FIFA' }
   ];
 
+  const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbwVWEVkvmCsdsuFir4t_Dp0n3HFd11kbAB5a6S2gNwF2qVwFL0_DV0atgmW_33XVsuO/exec';
+  const DEFAULT_MOBILE_URL = 'https://remonsoter.github.io/quiz-mobile-qr/Player_Mobile_QR.html';
   const roomCode = 'QR-' + Math.floor(1000 + Math.random() * 9000);
 
   const state = {
-    scriptUrl: localStorage.getItem('solo_qr_script_url') || 'https://script.google.com/macros/s/AKfycbwVWEVkvmCsdsuFir4t_Dp0n3HFd11kbAB5a6S2gNwF2qVwFL0_DV0atgmW_33XVsuO/exec',
-    mobileBaseUrl: localStorage.getItem('solo_qr_mobile_base') || 'https://remonsoter.github.io/quiz-mobile-qr/Player_Mobile_QR.html',
+    scriptUrl: localStorage.getItem('solo_qr_script_url') || DEFAULT_EXEC_URL,
+    mobileBaseUrl: localStorage.getItem('solo_qr_mobile_base') || DEFAULT_MOBILE_URL,
     selectedCategory: 'ALL',
-    players: [], // كل لاعب لوحده: { name, peerId, asked, correct, points, bonus, answeredCurrent }
+    players: [],
     categories: CATEGORIES_25,
     questions: [...SEED_QUESTIONS],
     leaderboard: [],
@@ -412,14 +402,15 @@
   window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('roomCodeText').textContent = roomCode;
     if (!state.scriptUrl) {
-    state.scriptUrl = 'https://script.google.com/macros/s/AKfycbwVWEVkvmCsdsuFir4t_Dp0n3HFd11kbAB5a6S2gNwF2qVwFL0_DV0atgmW_33XVsuO/exec';
-    localStorage.setItem('solo_qr_script_url', state.scriptUrl);
-  }
+      state.scriptUrl = DEFAULT_EXEC_URL;
+      localStorage.setItem('solo_qr_script_url', state.scriptUrl);
+    }
     document.getElementById('scriptUrlInput').value = state.scriptUrl;
-      if (!state.mobileBaseUrl) {
-    state.mobileBaseUrl = 'https://remonsoter.github.io/quiz-mobile-qr/Player_Mobile_QR.html';
-    localStorage.setItem('solo_qr_mobile_base', state.mobileBaseUrl);
-  }
+
+    if (!state.mobileBaseUrl) {
+      state.mobileBaseUrl = DEFAULT_MOBILE_URL;
+      localStorage.setItem('solo_qr_mobile_base', state.mobileBaseUrl);
+    }
     document.getElementById('mobileBaseInput').value = state.mobileBaseUrl;
 
     const cached = localStorage.getItem('solo_qr_cache');
@@ -455,14 +446,7 @@
   }
 
   function getJoinUrl() {
-    let base = state.mobileBaseUrl.trim();
-    if (!base) {
-      if (location.protocol.startsWith('http')) {
-        base = location.href.replace(/[^/]*$/, '') + 'Player_Mobile_QR.html';
-      } else {
-        base = 'Player_Mobile_QR.html';
-      }
-    }
+    let base = (state.mobileBaseUrl || DEFAULT_MOBILE_URL).trim();
     const sep = base.includes('?') ? '&' : '?';
     return `${base}${sep}room=${encodeURIComponent(roomCode)}`;
   }
@@ -474,65 +458,43 @@
   }
 
   function saveMobileBase() {
-    state.mobileBaseUrl = document.getElementById('mobileBaseInput').value.trim();
+    state.mobileBaseUrl = document.getElementById('mobileBaseInput').value.trim() || DEFAULT_MOBILE_URL;
     localStorage.setItem('solo_qr_mobile_base', state.mobileBaseUrl);
     closeModal('mobileBaseModal');
     renderQrCode();
   }
 
-  // مولّد QR Code خفيف وموثوق بصيغة SVG بدون تعقيد خارجي
   function renderQrCode() {
     const url = getJoinUrl();
     const container = document.getElementById('qrContainer');
-    const size = 21;
-    let hash = 2166136261;
-    for (let i = 0; i < url.length; i++) {
-      hash ^= url.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
+    container.innerHTML = '';
+
+    const qrBoxEl = document.createElement('div');
+    qrBoxEl.style.padding = '4px';
+    container.appendChild(qrBoxEl);
+
+    try {
+      new QRCode(qrBoxEl, {
+        text: url,
+        width: 176,
+        height: 176,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch (_) {
+      const img = document.createElement('img');
+      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url);
+      img.alt = 'QR Code';
+      img.width = 176;
+      img.height = 176;
+      container.appendChild(img);
     }
 
-    const cell = 7;
-    const pad = 10;
-    const totalPx = size * cell + pad * 2;
-    let rects = '';
-
-    function isFinder(r, c) {
-      return (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-    }
-
-    function drawFinder(startR, startC) {
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          const border = r === 0 || r === 6 || c === 0 || c === 6;
-          const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          if (border || center) {
-            rects += `<rect x="${pad + (startC + c) * cell}" y="${pad + (startR + r) * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
-          }
-        }
-      }
-    }
-
-    drawFinder(0, 0);
-    drawFinder(0, size - 7);
-    drawFinder(size - 7, 0);
-
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (isFinder(r, c)) continue;
-        const seed = (hash ^ (r * 73856093) ^ (c * 19349663) ^ (url.charCodeAt((r * size + c) % url.length) * 83492791)) >>> 0;
-        if (seed % 3 === 0) {
-          rects += `<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
-        }
-      }
-    }
-
-    container.innerHTML = `
-      <svg width="${totalPx}" height="${totalPx}" viewBox="0 0 ${totalPx} ${totalPx}" xmlns="http://www.w3.org/2000/svg">
-        <rect width="${totalPx}" height="${totalPx}" fill="#ffffff" rx="8"/>
-        ${rects}
-      </svg>
-      <div style="font-size:0.74rem; color:#334155; max-width:190px; word-break:break-all; margin-top:6px;">${url}</div>
-    `;
+    const label = document.createElement('div');
+    label.style.cssText = 'font-size:0.74rem; color:#334155; max-width:190px; word-break:break-all; margin-top:6px;';
+    label.textContent = url;
+    container.appendChild(label);
   }
 
   function initPeerHost() {
@@ -632,7 +594,7 @@
   }
 
   function saveScriptUrl() {
-    state.scriptUrl = document.getElementById('scriptUrlInput').value.trim();
+    state.scriptUrl = document.getElementById('scriptUrlInput').value.trim() || DEFAULT_EXEC_URL;
     localStorage.setItem('solo_qr_script_url', state.scriptUrl);
     closeModal('linkModal');
     syncFromSheet();
@@ -722,7 +684,6 @@
       btn.className = 'opt-btn';
       btn.dataset.val = opt;
       btn.innerHTML = `<span class="badge">${labels[i] || (i + 1)}</span><span>${opt}</span>`;
-      // نقرة مباشرة من الشاشة تسجل للاعب الأول غير المجيب أو أول لاعب في القائمة للتجربة المباشرة
       btn.onclick = () => {
         const target = state.players.find(p => !p.answeredCurrent) || state.players[0];
         if (target) recordSoloAnswer(target.name, opt);
@@ -730,7 +691,6 @@
       grid.appendChild(btn);
     });
 
-    // إرسال السؤال المتاح لكل هواتف اللاعبين المتصلين
     Object.values(state.connections).forEach(conn => {
       try {
         conn.send({ type: 'question', qIndex: state.qIdx + 1, total: state.deck.length, question: q.question, options: q.options });
@@ -779,7 +739,6 @@
 
     renderLiveScores();
 
-    // إذا أجاب كل اللاعبين، نكشف الإجابة تلقائياً
     if (state.players.every(p => p.answeredCurrent)) {
       clearInterval(state.interval);
       revealAnswerNow();
